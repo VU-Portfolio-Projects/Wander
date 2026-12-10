@@ -1,56 +1,63 @@
+import Link from "next/link";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import type { CSSProperties } from "react";
+import { cache, type CSSProperties } from "react";
+import { db } from "@/lib/db";
 import { DAY_COLORS, dayLabel, duration, rupees } from "@/lib/format";
 import { fmt } from "@/lib/schedule";
-import { db, getShared } from "@/lib/store";
+import { getShared } from "@/lib/store";
 import { planTrip } from "@/lib/trip";
 
 export const dynamic = "force-dynamic";
 
+// Metadata and the page both need the trip; load it once per request.
+const load = cache((shareId: string) => getShared(db(), shareId));
+
 export async function generateMetadata({ params }: { params: Promise<{ shareId: string }> }): Promise<Metadata> {
-  const t = getShared(db(), (await params).shareId);
+  const t = await load((await params).shareId);
   return { title: t?.title ?? "Trip", robots: { index: false } };
 }
 
 /** The read-only itinerary: a plain list that prints well and works without JavaScript. */
 export default async function SharePage({ params }: { params: Promise<{ shareId: string }> }) {
-  const t = getShared(db(), (await params).shareId);
+  const t = await load((await params).shareId);
   if (!t) notFound();
   const plan = planTrip(t);
   return (
     <main className="share-page">
-      <a className="brand" href="/">
+      <Link className="brand" href="/">
         Wander<span>.</span>
-      </a>
+      </Link>
       <h1>{t.title}</h1>
-      <p style={{ color: "var(--ink-2)", margin: 0 }}>
-        {t.days.length} days from {dayLabel(t.startDate)}, {t.travellers} {t.travellers === 1 ? "person" : "people"}. About {rupees(plan.spend.totalPaise)} in entry fees, meals and fares.
+      <p className="lede">
+        {t.days.length} {t.days.length === 1 ? "day" : "days"} from {dayLabel(t.startDate)}, {t.travellers} {t.travellers === 1 ? "person" : "people"}. About{" "}
+        {rupees(plan.spend.totalPaise)} in entry fees, meals and fares.
       </p>
+      <span className="readonly">Read-only itinerary</span>
       {plan.days.map((d) => (
         <section className="itin-day" key={d.index} style={{ "--c": DAY_COLORS[d.index] } as CSSProperties}>
           <h2>
             Day {d.index + 1}, {dayLabel(d.date)}
           </h2>
           {d.schedule.stops.length === 0 ? (
-            <p style={{ color: "var(--muted)" }}>A free day.</p>
+            <p className="free">A free day.</p>
           ) : (
             <ol>
-              {d.schedule.stops.map((s) => (
+              {d.schedule.stops.map((s, i) => (
                 <li key={s.place.id}>
                   <span className="num" style={{ fontWeight: 700 }}>
                     {fmt(s.start)} – {fmt(s.end)}
                   </span>
                   <div>
                     <b>{s.place.name}</b>
-                    <div style={{ fontSize: 14, color: "var(--ink-2)" }}>
-                      {s.place.blurb} {s.leg.minutes ? `${duration(s.leg.minutes)} ${s.leg.mode === "walk" ? "walk" : "ride"} from the previous stop.` : ""}
+                    <div className="blurb">
+                      {s.place.blurb} {s.leg.minutes ? `${duration(s.leg.minutes)} ${s.leg.mode === "walk" ? "walk" : "ride"} from ${i === 0 ? "the hotel" : "the previous stop"}.` : ""}
                     </div>
                     {s.issues
-                      .filter((i) => i.kind !== "wait")
-                      .map((i) => (
-                        <div key={i.kind} style={{ color: "var(--problem)", fontWeight: 600, fontSize: 14 }}>
-                          {i.message}
+                      .filter((x) => x.kind !== "wait")
+                      .map((x) => (
+                        <div key={x.kind} className="issue">
+                          {x.message}
                         </div>
                       ))}
                   </div>

@@ -1,5 +1,11 @@
 node_modules/
 .next/
-data/*.db*
+data/
 next-env.d.ts
 *.tsbuildinfo
+test-results/
+playwright-report/
+
+.vercel
+.env*
+!.env.example

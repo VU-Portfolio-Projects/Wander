@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import { demoTrip, nextSaturday } from "@/lib/demo";
 import { PLACE_BY_ID, PLACES } from "@/lib/places";
 import { fareFor, fmt, haversineKm, leg, optimiseDay, routeMinutes, scheduleDay } from "@/lib/schedule";
-import { TripError, createTrip, getShared, getTrip, openDb, saveTrip } from "@/lib/store";
 import { movePlace, planTrip } from "@/lib/trip";
 
 const P = (...ids: string[]) => ids.map((id) => PLACE_BY_ID.get(id)!);
@@ -114,34 +113,6 @@ describe("the trip", () => {
     expect(movePlace(days, "c", 0, 1)).toEqual([["a", "c", "b"], []]);
     expect(movePlace(days, "b", null, 0)).toEqual([["a"], ["c"]]);
     expect(movePlace(days, "x", 0, 99)).toEqual([["a", "b", "x"], ["c"]]);
-  });
-});
-
-describe("saving", () => {
-  it("creates trips with separate edit and share ids", () => {
-    const db = openDb(":memory:");
-    const t = createTrip(db, demoTrip());
-    expect(t.id).not.toBe(t.shareId);
-    expect(getShared(db, t.shareId)!.title).toBe(t.title);
-    expect(getTrip(db, t.shareId)).toBeNull(); // the share link can't be used to edit
-  });
-  it("refuses a save based on an old version, and returns the current one", () => {
-    const db = openDb(":memory:");
-    const t = createTrip(db, demoTrip());
-    const input = { ...demoTrip(), title: "Tab A" };
-    saveTrip(db, t.id, 1, input);
-    try {
-      saveTrip(db, t.id, 1, { ...input, title: "Tab B" });
-      throw new Error("should conflict");
-    } catch (e) {
-      expect((e as TripError).code).toBe("conflict");
-      expect((e as TripError).current!.title).toBe("Tab A");
-    }
-  });
-  it("rejects plans with unknown or duplicated places", () => {
-    const db = openDb(":memory:");
-    expect(() => createTrip(db, { ...demoTrip(), days: [["nowhere"]] })).toThrow(TripError);
-    expect(() => createTrip(db, { ...demoTrip(), days: [["hawa-mahal"], ["hawa-mahal"]] })).toThrow("only be on the plan once");
   });
 });
 

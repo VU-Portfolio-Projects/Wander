@@ -1,2 +1,3 @@
 /** @type {import('next').NextConfig} */
-export default { reactStrictMode: true, poweredByHeader: false };
+const config = { reactStrictMode: true, poweredByHeader: false };
+export default config;
