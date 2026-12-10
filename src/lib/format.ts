@@ -9,3 +9,5 @@ const dayFmt = new Intl.DateTimeFormat("en-IN", { weekday: "short", day: "numeri
 export const dayLabel = (iso: string) => dayFmt.format(new Date(`${iso}T00:00:00Z`));
 
 export const duration = (min: number) => (min < 60 ? `${min} min` : `${Math.floor(min / 60)} h${min % 60 ? ` ${min % 60} min` : ""}`);
+/** Text colour that reads on each day colour (WCAG AA for the small pin numbers). */
+export const DAY_INK = ["#fff", "#16181d", "#16181d", "#fff", "#16181d", "#fff", "#16181d"];
